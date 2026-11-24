@@ -22,6 +22,7 @@ from emg2qwerty.charset import charset
 from emg2qwerty.data import LabelData, WindowedEMGDataset
 from emg2qwerty.metrics import CharacterErrorRates
 from emg2qwerty.modules import (
+    GRUEncoder,
     LSTMEncoder,
     MultiBandRotationInvariantMLP,
     SpectrogramNorm,
@@ -297,6 +298,32 @@ class LSTMCTCModule(CTCModule):
         self.save_hyperparameters()
 
         encoder = LSTMEncoder(
+            num_features=self.NUM_BANDS * mlp_features[-1],
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=dropout,
+            bidirectional=bidirectional,
+        )
+        self.model = self._build_model(in_features, mlp_features, encoder)
+
+
+class GRUCTCModule(CTCModule):
+    def __init__(
+        self,
+        in_features: int,
+        mlp_features: Sequence[int],
+        hidden_size: int,
+        num_layers: int,
+        dropout: float,
+        bidirectional: bool,
+        optimizer: DictConfig,
+        lr_scheduler: DictConfig,
+        decoder: DictConfig,
+    ) -> None:
+        super().__init__(decoder)
+        self.save_hyperparameters()
+
+        encoder = GRUEncoder(
             num_features=self.NUM_BANDS * mlp_features[-1],
             hidden_size=hidden_size,
             num_layers=num_layers,

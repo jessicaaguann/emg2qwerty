@@ -317,3 +317,43 @@ class LSTMEncoder(nn.Module):
         x, _ = self.lstm(inputs)  # (T, N, out_features)
         x = self.fc(x)
         return self.layer_norm(x)  # (T, N, num_features)
+
+
+class GRUEncoder(nn.Module):
+    """GRU encoder over time for inputs of shape (T, N, num_features).
+
+    Args:
+        num_features (int): ``num_features`` for an input of shape
+            (T, N, num_features).
+        hidden_size (int): GRU hidden size per direction.
+        num_layers (int): Number of stacked GRU layers. (default: 2)
+        dropout (float): Dropout between GRU layers. (default: 0.1)
+        bidirectional (bool): Use a bidirectional GRU. (default: True)
+    """
+
+    def __init__(
+        self,
+        num_features: int,
+        hidden_size: int = 192,
+        num_layers: int = 2,
+        dropout: float = 0.1,
+        bidirectional: bool = True,
+    ) -> None:
+        super().__init__()
+
+        self.gru = nn.GRU(
+            input_size=num_features,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=dropout if num_layers > 1 else 0.0,
+            bidirectional=bidirectional,
+            batch_first=False,
+        )
+        out_features = hidden_size * (2 if bidirectional else 1)
+        self.fc = nn.Linear(out_features, num_features)
+        self.layer_norm = nn.LayerNorm(num_features)
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        x, _ = self.gru(inputs)  # (T, N, out_features); h_n discarded
+        x = self.fc(x)
+        return self.layer_norm(x)  # (T, N, num_features)
