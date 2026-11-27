@@ -144,3 +144,19 @@ emg2qwerty is CC-BY-NC-4.0 licensed, as found in the LICENSE file.
       url={https://arxiv.org/abs/2410.20081},
 }
 ```
+## Part (a): Architecture Comparison (Subject `#89335547`)
+
+All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr=0.001`, `seed=1501`) on Subject `#89335547` (`user=single_user`: 16 train / 1 val / 1 test session) using greedy CTC decoding (`CTCGreedyDecoder`):
+
+| Architecture | Model Config | Params | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **TDS ConvNet** | `model=tds_conv_ctc` | ~3.0M | 25.49 | **25.01** | 16.51 | 2.66 | 5.83 |
+| **Bi-LSTM** | `model=lstm_ctc` (`bidirectional=True`) | 3.1M | 26.67 | **25.63** | 16.71 | 2.03 | 6.89 |
+| **Bi-GRU** | `model=gru_ctc` (`bidirectional=True`) | ~2.3M | 26.67 | **25.87** | 16.77 | 3.31 | 5.79 |
+| **Uni-LSTM** | `model=lstm_ctc` (`bidirectional=False`) | ~1.6M | 37.80 | **35.81** | 18.67 | 2.91 | 14.22 |
+
+### Reproduction Commands
+- **TDS ConvNet:** `python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
+- **Bi-LSTM:** `python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
+- **Uni-LSTM:** `python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=False trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
+- **Bi-GRU:** `python -m emg2qwerty.train user=single_user model=gru_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
