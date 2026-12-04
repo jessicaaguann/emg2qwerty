@@ -161,7 +161,7 @@ All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr
 - **Uni-LSTM:** `python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=False trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
 - **Bi-GRU:** `python -m emg2qwerty.train user=single_user model=gru_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
 
-### Part (b): Preprocessing & Data Augmentation Ablations (TDS ConvNet, 40 Epochs)
+## Part (b): Preprocessing & Data Augmentation Ablations (TDS ConvNet, 40 Epochs)
 
 | Augmentation Config | Description | Test CER | Best Checkpoint (Local VM) |
 | :--- | :--- | :---: | :--- |
@@ -172,7 +172,7 @@ All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr
 
 *(Note: Model checkpoints `.ckpt` and raw HDF5 datasets are omitted from this repository ZIP due to file size limits; all runs can be reproduced from scratch using the commands below.)*
 
-#### Reproduction Commands
+### Reproduction Commands
 * **No Augmentation (`no_aug`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
 * **Band Rotation Only (`band_rot_only`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=band_rot_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
 * **Default Baseline (`log_spectrogram`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
