@@ -243,3 +243,13 @@ class SpecAugment:
 
         # (..., C, freq, T) -> (T, ..., C, freq)
         return x.movedim(-1, 0)
+
+
+class WristSpatialFilter:
+    """Subtract the average of each channel's two neighbors on its wristband."""
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        previous_channel = tensor.roll(1, dims=-1)
+        next_channel = tensor.roll(-1, dims=-1)
+        neighbor_average = (previous_channel + next_channel) / 2
+        return tensor - neighbor_average

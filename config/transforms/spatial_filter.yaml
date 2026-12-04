@@ -1,0 +1,26 @@
+# @package _global_
+
+to_tensor:
+  _target_: emg2qwerty.transforms.ToTensor
+  fields: [emg_left, emg_right]
+
+wrist_spatial_filter:
+  _target_: emg2qwerty.transforms.WristSpatialFilter
+
+logspec:
+  _target_: emg2qwerty.transforms.LogSpectrogram
+  n_fft: 64
+  hop_length: 16
+
+transforms:
+  train:
+    - ${to_tensor}
+    - ${wrist_spatial_filter}
+    - ${logspec}
+
+  val:
+    - ${to_tensor}
+    - ${wrist_spatial_filter}
+    - ${logspec}
+
+  test: ${transforms.val}
