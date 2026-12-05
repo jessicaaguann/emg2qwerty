@@ -312,3 +312,30 @@ PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc tran
 # 12. Bi-LSTM without augmentation
 PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc module.bidirectional=true transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
 ```
+
+### Part (b) Experimental Visualizations
+
+The figures below are generated from the consolidated experimental
+records using `plot_results.py`.
+
+| Figure | PNG | PDF |
+| :--- | :---: | :---: |
+| CER learning curves | [PNG](results/part_b/figures/01_cer_learning_curves.png) | [PDF](results/part_b/figures/01_cer_learning_curves.pdf) |
+| CTC loss curves | [PNG](results/part_b/figures/02_ctc_loss_curves.png) | [PDF](results/part_b/figures/02_ctc_loss_curves.pdf) |
+| Augmentation ablation | [PNG](results/part_b/figures/03_augmentation_ablation.png) | [PDF](results/part_b/figures/03_augmentation_ablation.pdf) |
+| Repeated runs | [PNG](results/part_b/figures/04_repeated_runs.png) | [PDF](results/part_b/figures/04_repeated_runs.pdf) |
+| Error decomposition | [PNG](results/part_b/figures/05_error_decomposition.png) | [PDF](results/part_b/figures/05_error_decomposition.pdf) |
+| Architecture comparison | [PNG](results/part_b/figures/06_architecture_augmentation.png) | [PDF](results/part_b/figures/06_architecture_augmentation.pdf) |
+| L2 regularization | [PNG](results/part_b/figures/07_l2_regularization.png) | [PDF](results/part_b/figures/07_l2_regularization.pdf) |
+
+To reproduce the figures with NumPy, pandas, and Matplotlib installed:
+
+```bash
+python plot_results.py
+```
+
+Learning curves exclude the post-training evaluation of the selected
+checkpoint and preserve missing logging observations. Repeated-run
+ranges represent observed variability, not confidence intervals.
+Training CER is measured under the corresponding training transforms
+and is not directly equivalent to clean-data training CER.
