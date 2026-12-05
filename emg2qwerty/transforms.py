@@ -253,3 +253,10 @@ class WristSpatialFilter:
         next_channel = tensor.roll(-1, dims=-1)
         neighbor_average = (previous_channel + next_channel) / 2
         return tensor - neighbor_average
+
+
+class HalfWristSpatialFilter(WristSpatialFilter):
+    """Subtract half of the mean of neighboring channels."""
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        return (tensor + super().__call__(tensor)) / 2
