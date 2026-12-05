@@ -163,17 +163,46 @@ All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr
 
 ## Part (b): Preprocessing & Data Augmentation Ablations (TDS ConvNet, 40 Epochs)
 
-| Augmentation Config | Description | Test CER (%) | Best Checkpoint (Local VM) |
-| :--- | :--- | :---: | :--- |
-| **No Augmentation (`no_aug`)** | Raw log-spectrograms only (`n_fft=64`, `hop_length=16`) | 29.54 | `2026-12-02/04-37-14/checkpoints/epoch=35-step=4320.ckpt` |
-| **Band Rotation Only (`band_rot_only`)** | Spatial electrode shift (`±1` channel) only | 25.14 | `2026-12-02/05-24-08/checkpoints/epoch=34-step=4200.ckpt` |
-| **Default Baseline (`log_spectrogram`)** | Spatial shift (`±1`) + default SpecAugment time/freq masking | **25.01** | Part (a) TDS baseline run |
-| **Strong Augmentation (`strong_aug`)** | Aggressive spatial shift (`±2`) + heavy time/freq masking | 28.77 | `2026-12-02/06-08-33/checkpoints/epoch=37-step=4560.ckpt` |
+To investigate how input representations and invariances affect personalized sEMG-to-QWERTY decoding, we systematically ablated spectral spatial filtering, circumferential wristband channel rotation, SpecAugment time/frequency masking, and temporal alignment jitter (`±60 ms`) on Subject `#89335547` using the TDS ConvNet backbone for 40 epochs.
 
-*(Note: Model checkpoints `.ckpt` and raw HDF5 datasets are omitted from this repository ZIP due to file size limits; all runs can be reproduced from scratch using the commands below.)*
+| Augmentation Config | Active Transforms (`train`) | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`spatial_filter`** | Discrete Laplacian wrist spatial filter (no aug) | 27.36 | 31.86 | 14.48 | 1.53 | 15.84 |
+| **`no_aug`** | Raw log-spectrograms only (`n_fft=64`, `hop=16`) | 26.16 | 29.54 | 15.45 | 2.49 | 11.61 |
+| **`strong_aug`** | Spatial shift `±2` + heavy SpecAugment | 26.52 | 28.77 | 18.59 | 1.90 | 8.28 |
+| **`specaug_only`** | SpecAugment time/frequency masking only | 26.78 | 28.72 | 16.30 | 2.16 | 10.27 |
+| **`strong_band_rot_only`** | Spatial band rotation `±2` only | 23.04 | 25.65 | 17.14 | 2.33 | 6.18 |
+| **`band_rot_only`** | Spatial band rotation `±1` only | 22.44 | 25.14 | 15.09 | 2.25 | 7.80 |
+| **`default` (`log_spectrogram`)** | Spatial shift `±1` + default SpecAugment (Part a baseline) | — | 25.01 | — | — | — |
+| **`jitter_only`** | Temporal alignment jitter (`±60 ms`) only | 20.29 | 23.47 | 13.49 | 1.66 | 8.32 |
+| **`jitter_band_rot` (Best)** | **Temporal jitter (`±60 ms`) + Band rotation (`±1`)** | **19.49** | **21.24** | **13.75** | **1.71** | **5.79** |
 
 ### Reproduction Commands
-* **No Augmentation (`no_aug`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-* **Band Rotation Only (`band_rot_only`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=band_rot_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-* **Default Baseline (`log_spectrogram`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-* **Strong Augmentation (`strong_aug`):** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=strong_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
+```bash
+# 1. Discrete Laplacian spatial filter (no augmentation)
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=spatial_filter trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 2. Unaugmented baseline (raw log-spectrograms)
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 3. Strong augmentation (spatial shift ±2 + heavy SpecAugment)
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=strong_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 4. SpecAugment only
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=specaug_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 5. Strong band rotation (±2) only
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=strong_band_rot_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 6. Band rotation (±1) only
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=band_rot_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 7. Default baseline (spatial shift ±1 + SpecAugment)
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 8. Temporal alignment jitter (±60 ms) only
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=jitter_only trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 9. Best combined configuration: Temporal jitter (±60 ms) + Band rotation (±1)
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=jitter_band_rot trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+```
