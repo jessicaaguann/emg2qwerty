@@ -170,6 +170,7 @@ To investigate how input representations and invariances affect personalized sEM
 | Augmentation Config | Active Transforms (`train`) | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **`spatial_filter`** | Discrete Laplacian wrist spatial filter (no aug) | 27.36 | 31.86 | 14.48 | 1.53 | 15.84 |
+| **`half_spatial_filter`** | Half-strength wrist spatial filter (no aug) | 24.44 | 27.56 | 14.09 | 2.10 | 11.37 |
 | **`no_aug`** | Raw log-spectrograms only (`n_fft=64`, `hop=16`) | 26.16 | 29.54 | 15.45 | 2.49 | 11.61 |
 | **`strong_aug`** | Spatial shift `±2` + temporal jitter + heavy SpecAugment | 26.52 | 28.77 | 18.59 | 1.90 | 8.28 |
 | **`specaug_only`** | SpecAugment time/frequency masking only | 26.78 | 28.72 | 16.30 | 2.16 | 10.27 |
@@ -177,7 +178,10 @@ To investigate how input representations and invariances affect personalized sEM
 | **`band_rot_only`** | Spatial band rotation `±1` only | 22.44 | 25.14 | 15.09 | 2.25 | 7.80 |
 | **`default` (`log_spectrogram`)** | Spatial shift `±1` + temporal jitter + default SpecAugment (Part a baseline) | 22.84 | 25.01 | 16.45 | 2.27 | 6.29 |
 | **`jitter_only`** | Temporal alignment jitter (`±60 ms`) only | 20.29 | 23.47 | 13.49 | 1.66 | 8.32 |
+| **`jitter_band_rot_half_spatial`** | Temporal jitter (`±60 ms`) + band rotation (`±1`) + half-strength wrist spatial filter | 19.65 | 21.66 | 14.05 | 1.56 | 6.05 |
 | **`jitter_band_rot`** | **Temporal jitter (`±60 ms`) + Band rotation (`±1`)** | **19.49** | **21.24** | **13.75** | **1.71** | **5.79** |
+| **`jitter_band_rot_100epoch`** | **Temporal jitter (`±60 ms`) + Band rotation (`±1`)** | **17.43** | **20.19** | 13.44 | 1.97 | 4.78 |
+
 
 ### Additional Augmentation Experiments
 
@@ -311,6 +315,15 @@ PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc tran
 
 # 12. Bi-LSTM without augmentation
 PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc module.bidirectional=true transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 13. Half-strength wrist spatial filter without augmentation
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=no_aug_half_spatial trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 14. Temporal jitter (±60 ms) + band rotation (±1) + half-strength wrist spatial filter
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=jitter_band_rot_half_spatial trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 15. Temporal jitter (±60 ms) + band rotation (±1), 100 epochs
+bash scripts/jitter_band_rot_60ms_100epochs.sh
 ```
 
 ### Part (b) Experimental Visualizations
