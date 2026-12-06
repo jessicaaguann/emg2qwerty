@@ -399,6 +399,22 @@ save(fig, "04_repeated_runs")
 
 table = configs.loc[PRIMARY].sort_values("mean_test_CER")
 
+half_filter_runs = pd.DataFrame(
+    {
+        "mean_test_IER": [11.37, 6.05],
+        "mean_test_DER": [2.10, 1.56],
+        "mean_test_SER": [14.09, 14.05],
+        "mean_test_CER": [27.56, 21.66],
+    },
+    index=["half_spatial_filter", "jitter_band_rot_half_spatial"],
+)
+
+LABELS.update({
+    "half_spatial_filter": "Half-strength spatial filter",
+    "jitter_band_rot_half_spatial": "Jitter + rotation + half-strength filter",
+})
+
+table = pd.concat([table, half_filter_runs]).sort_values("mean_test_CER")
 fig, ax = plt.subplots(figsize=(10, 5.5))
 
 y = np.arange(len(table))
