@@ -150,7 +150,7 @@ All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr
 
 | Architecture | Model Config | Params | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **TDS ConvNet** | `model=tds_conv_ctc` | ~3.0M | 25.49 | **25.01** | 16.51 | 2.66 | 5.83 |
+| **TDS ConvNet** | `model=tds_conv_ctc` | ~3.0M | 22.84 | **25.01** | 16.45 | 2.27 | 6.29 |
 | **Bi-LSTM** | `model=lstm_ctc` (`bidirectional=True`) | ~3.1M | 26.67 | **25.63** | 16.71 | 2.03 | 6.89 |
 | **Bi-GRU** | `model=gru_ctc` (`bidirectional=True`) | ~2.3M | 26.67 | **25.87** | 16.77 | 3.31 | 5.79 |
 | **Uni-LSTM** | `model=lstm_ctc` (`bidirectional=False`) | ~1.6M | 37.80 | **35.81** | 18.67 | 2.91 | 14.22 |
@@ -184,7 +184,7 @@ To investigate how input representations and invariances affect personalized sEM
 | **`spatial_filter`** | Discrete Laplacian wrist spatial filter (no aug) | 40 | 27.36 | 31.86 | 14.48 | 1.53 | 15.84 |
 | **`no_aug`** | Raw log-spectrograms only (`n_fft=64`, `hop=16`) | 40 | 26.16 | 29.54 | 15.45 | 2.49 | 11.61 |
 | **`strong_aug`** | Spatial shift `±2` + temporal jitter + heavy SpecAugment | 40 | 26.52 | 28.77 | 18.59 | 1.90 | 8.28 |
-| **`specaug_only`** | SpecAugment time/frequency masking only | 40 | 26.78 | 28.72 | 16.30 | 2.16 | 10.27 |
+| **`specaug_only`** | SpecAugment time/frequency masking only | 40 | 26.78 | 28.71 | 16.30 | 2.16 | 10.27 |
 | **`half_spatial_filter`** | Half-strength wrist spatial filter (no aug) | 40 | 24.44 | 27.56 | 14.09 | 2.10 | 11.37 |
 | **`strong_band_rot_only`** | Spatial band rotation `±2` only | 40 | 23.04 | 25.65 | 17.14 | 2.33 | 6.18 |
 | **`band_rot_only`** | Spatial band rotation `±1` only | 40 | 22.44 | 25.14 | 15.09 | 2.25 | 7.80 |
@@ -303,7 +303,7 @@ PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc tran
 PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=jitter_only optimizer=adam_l2 trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
 
 # 12. Bi-LSTM without augmentation
-PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc module.bidirectional=true transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=True transforms=no_aug trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
 
 # 13. Half-strength wrist spatial filter without augmentation
 PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=no_aug_half_spatial trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
