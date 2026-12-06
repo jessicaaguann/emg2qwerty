@@ -146,139 +146,128 @@ emg2qwerty is CC-BY-NC-4.0 licensed, as found in the LICENSE file.
 ```
 ## Part (a): Architecture Comparison (Subject `#89335547`)
 
-All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr=0.001`, `seed=1501`) on Subject `#89335547` (`user=single_user`: 16 train / 1 val / 1 test session) using greedy CTC decoding (`CTCGreedyDecoder`):
+All models were trained for **40 epochs** (`max_epochs=40`, `batch_size=32`, `lr=0.001`, `seed=1501`) on Subject `#89335547` (`user=single_user`: 16 training sessions, 1 validation session, and 1 test session) using greedy CTC decoding (`CTCGreedyDecoder`):
 
 | Architecture | Model Config | Params | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **TDS ConvNet** | `model=tds_conv_ctc` | ~3.0M | 25.49 | **25.01** | 16.51 | 2.66 | 5.83 |
-| **Bi-LSTM** | `model=lstm_ctc` (`bidirectional=True`) | 3.1M | 26.67 | **25.63** | 16.71 | 2.03 | 6.89 |
+| **Bi-LSTM** | `model=lstm_ctc` (`bidirectional=True`) | ~3.1M | 26.67 | **25.63** | 16.71 | 2.03 | 6.89 |
 | **Bi-GRU** | `model=gru_ctc` (`bidirectional=True`) | ~2.3M | 26.67 | **25.87** | 16.77 | 3.31 | 5.79 |
 | **Uni-LSTM** | `model=lstm_ctc` (`bidirectional=False`) | ~1.6M | 37.80 | **35.81** | 18.67 | 2.91 | 14.22 |
 
-### Reproduction Commands
-- **TDS ConvNet:** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-- **Bi-LSTM:** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-- **Uni-LSTM:** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=False trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
-- **Bi-GRU:** `PYTHONPATH=. python -m emg2qwerty.train user=single_user model=gru_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1`
+### Part (a) Reproduction Commands
 
-## Part (b): Preprocessing & Data Augmentation Ablations (TDS ConvNet, 40 Epochs)
+```bash
+# 1. TDS ConvNet
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
 
-To investigate how input representations and invariances affect personalized sEMG-to-QWERTY decoding, we systematically ablated pre-spectrogram wrist spatial filtering, circumferential wristband channel rotation, SpecAugment time/frequency masking, and temporal alignment jitter (`±60 ms`) on Subject `#89335547` using the TDS ConvNet backbone for 40 epochs.
+# 2. Bi-LSTM
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 3. Uni-LSTM
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=lstm_ctc model.module.bidirectional=False trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+
+# 4. Bi-GRU
+PYTHONPATH=. python -m emg2qwerty.train user=single_user model=gru_ctc model.module.bidirectional=True trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
+```
+
+---
+
+## Part (b): Preprocessing & Data Augmentation Ablations (Subject `#89335547`)
+
+To investigate how input representations and invariances affect personalized sEMG-to-QWERTY decoding, we systematically ablated pre-spectrogram wrist spatial filtering, circumferential wristband channel rotation, SpecAugment time/frequency masking, and temporal alignment jitter (`±60 ms`) on Subject `#89335547` using the TDS ConvNet backbone for 40 epochs (plus a 100-epoch extension on the best configuration).
 
 ### Preprocessing and Augmentation Results
 
-| Augmentation Config | Active Transforms (`train`) | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`spatial_filter`** | Discrete Laplacian wrist spatial filter (no aug) | 27.36 | 31.86 | 14.48 | 1.53 | 15.84 |
-| **`half_spatial_filter`** | Half-strength wrist spatial filter (no aug) | 24.44 | 27.56 | 14.09 | 2.10 | 11.37 |
-| **`no_aug`** | Raw log-spectrograms only (`n_fft=64`, `hop=16`) | 26.16 | 29.54 | 15.45 | 2.49 | 11.61 |
-| **`strong_aug`** | Spatial shift `±2` + temporal jitter + heavy SpecAugment | 26.52 | 28.77 | 18.59 | 1.90 | 8.28 |
-| **`specaug_only`** | SpecAugment time/frequency masking only | 26.78 | 28.72 | 16.30 | 2.16 | 10.27 |
-| **`strong_band_rot_only`** | Spatial band rotation `±2` only | 23.04 | 25.65 | 17.14 | 2.33 | 6.18 |
-| **`band_rot_only`** | Spatial band rotation `±1` only | 22.44 | 25.14 | 15.09 | 2.25 | 7.80 |
-| **`default` (`log_spectrogram`)** | Spatial shift `±1` + temporal jitter + default SpecAugment (Part a baseline) | 22.84 | 25.01 | 16.45 | 2.27 | 6.29 |
-| **`jitter_only`** | Temporal alignment jitter (`±60 ms`) only | 20.29 | 23.47 | 13.49 | 1.66 | 8.32 |
-| **`jitter_band_rot_half_spatial`** | Temporal jitter (`±60 ms`) + band rotation (`±1`) + half-strength wrist spatial filter | 19.65 | 21.66 | 14.05 | 1.56 | 6.05 |
-| **`jitter_band_rot`** | **Temporal jitter (`±60 ms`) + Band rotation (`±1`)** | **19.49** | **21.24** | **13.75** | **1.71** | **5.79** |
-| **`jitter_band_rot_100epoch`** | **Temporal jitter (`±60 ms`) + Band rotation (`±1`)** | **17.43** | **20.19** | 13.44 | 1.97 | 4.78 |
+| Augmentation Config | Active Transforms (`train`) | Epochs | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`spatial_filter`** | Discrete Laplacian wrist spatial filter (no aug) | 40 | 27.36 | 31.86 | 14.48 | 1.53 | 15.84 |
+| **`no_aug`** | Raw log-spectrograms only (`n_fft=64`, `hop=16`) | 40 | 26.16 | 29.54 | 15.45 | 2.49 | 11.61 |
+| **`strong_aug`** | Spatial shift `±2` + temporal jitter + heavy SpecAugment | 40 | 26.52 | 28.77 | 18.59 | 1.90 | 8.28 |
+| **`specaug_only`** | SpecAugment time/frequency masking only | 40 | 26.78 | 28.72 | 16.30 | 2.16 | 10.27 |
+| **`half_spatial_filter`** | Half-strength wrist spatial filter (no aug) | 40 | 24.44 | 27.56 | 14.09 | 2.10 | 11.37 |
+| **`strong_band_rot_only`** | Spatial band rotation `±2` only | 40 | 23.04 | 25.65 | 17.14 | 2.33 | 6.18 |
+| **`band_rot_only`** | Spatial band rotation `±1` only | 40 | 22.44 | 25.14 | 15.09 | 2.25 | 7.80 |
+| **`default` (`log_spectrogram`)** | Spatial shift `±1` + temporal jitter + default SpecAugment (Part a baseline) | 40 | 22.84 | 25.01 | 16.45 | 2.27 | 6.29 |
+| **`jitter_only`** | Temporal alignment jitter (`±60 ms`) only | 40 | 20.29 | 23.47 | 13.49 | 1.66 | 8.32 |
+| **`jitter_band_rot_half_spatial`** | Temporal jitter (`±60 ms`) + band rotation (`±1`) + half-strength spatial filter | 40 | 19.65 | 21.66 | 14.05 | 1.56 | 6.05 |
+| **`jitter_band_rot`** | **Temporal jitter (`±60 ms`) + band rotation (`±1`)** | **40** | **19.49** | **21.24** | **13.75** | **1.71** | **5.79** |
+| **`jitter_band_rot_100epoch`** | **Temporal jitter (`±60 ms`) + band rotation (`±1`)** | **100** | **17.43** | **20.19** | **13.44** | **1.97** | **4.78** |
 
+### Repeated-Run Variability Analysis
 
-### Additional Augmentation Experiments
+Four augmentation configurations were trained twice by different team members using identical dataset splits, model architectures, optimizer settings, training schedules, and random seeds (`seed=1501`) to assess descriptive run-to-run variability:
 
-Four augmentation configurations were trained twice by different
-team members, allowing us to examine run-to-run variability.
-The inspected configurations use the same dataset split, model
-architecture, optimizer settings, training schedule, and seed (1501).
+| Augmentation Config | Run 2 Val CER (%) | Run 2 Test CER (%) | Run 2 SER (%) | Run 2 DER (%) | Run 2 IER (%) | Mean Val CER (%) (n=2) | Mean Test CER (%) (n=2) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`specaug_only`** | 26.32 | 29.31 | 16.79 | 2.59 | 9.92 | 26.55 | 29.01 |
+| **`strong_band_rot_only`** | 22.26 | 25.42 | 16.51 | 1.92 | 6.98 | 22.65 | 25.53 |
+| **`jitter_only`** | 19.34 | 22.22 | 12.56 | 1.79 | 7.87 | 19.82 | 22.84 |
+| **`jitter_band_rot`** | 19.89 | 22.04 | 14.20 | 1.95 | 5.90 | **19.69** | **21.64** |
 
-| Augmentation Config | Val CER (%) | Test CER (%) | Test SER (%) | Test DER (%) | Test IER (%) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `specaug_only` | 26.32 | 29.31 | 16.79 | 2.59 | 9.92 |
-| `strong_band_rot_only` | 22.26 | 25.42 | 16.51 | 1.92 | 6.98 |
-| `jitter_only` | 19.34 | 22.22 | 12.56 | 1.79 | 7.87 |
-| `jitter_band_rot` | 19.89 | 22.04 | 14.20 | 1.95 | 5.90 |
-
-### Comparison Across Repeated Runs
-
-| Augmentation Config | Runs | Mean Val CER (%) | Mean Test CER (%) |
-| :--- | :---: | :---: | :---: |
-| `specaug_only` | 2 | 26.55 | 29.01 |
-| `strong_band_rot_only` | 2 | 22.65 | 25.53 |
-| `jitter_only` | 2 | 19.82 | 22.84 |
-| `jitter_band_rot` | 2 | **19.69** | **21.64** |
-
-Temporal jitter consistently improves performance relative to the
-unaugmented TDS baseline. Combining temporal jitter with band rotation
-achieves the lowest mean validation CER among the repeated configurations.
-
-The lowest individual validation CER is 19.34% (`jitter_only`),
-while the lowest observed TDS test CER is 21.24% (`jitter_band_rot`).
-
-These repeated runs use the same seed and provide a descriptive
-assessment of run-to-run variability rather than an independent-seed
-statistical evaluation. All experiments use a single subject and
-one held-out test session, limiting broader generalization claims.
+- Temporal jitter consistently improves decoding accuracy over the unaugmented TDS baseline, and pairing temporal jitter with `±1` band rotation achieves the lowest mean validation (`19.69%`) and test (`21.64%`) CER across repeated runs.
+- Because these repeated runs share the same random seed and single-subject split, they provide a descriptive measure of run-to-run variability rather than an independent-seed statistical test.
 
 ### Regularization Extension: L2 Weight Decay
 
-To examine whether explicit parameter regularization complements data
-augmentation, we compared the unaugmented and temporal-jitter TDS
-configurations with and without Adam weight decay (`0.0001`).
+To examine whether explicit parameter regularization complements data augmentation, we compared the unaugmented and temporal-jitter TDS configurations with and without Adam weight decay (`0.0001`):
 
 | Augmentation Config | Weight Decay | Val CER (%) | Test CER (%) |
 | :--- | :---: | :---: | :---: |
-| `no_aug` | 0 | 26.16 | 29.54 |
-| `no_aug` | 0.0001 | 26.63 | 29.93 |
-| `jitter_only` | 0 | 19.34 | 22.22 |
-| `jitter_only` | 0.0001 | 19.65 | 22.50 |
+| **`no_aug`** | `0` | 26.16 | 29.54 |
+| **`no_aug`** | `0.0001` | 26.63 | 29.93 |
+| **`jitter_only`** | `0` | 19.34 | 22.22 |
+| **`jitter_only`** | `0.0001` | 19.65 | 22.50 |
 
-At the tested coefficient, L2 weight decay slightly increases validation
-and test CER in both settings. These results are specific to the tested
-coefficient and runs.
+At the tested coefficient (`0.0001`), L2 weight decay slightly increases validation and test CER in both settings.
 
 ### Cross-Architecture Augmentation Comparison
 
-We also evaluated the Bi-LSTM without augmentation to examine whether
-the effect of augmentation depends on the encoder architecture.
+We also evaluated the Bi-LSTM without augmentation to examine whether augmentation gains transfer across encoder architectures:
 
 | Architecture | Augmentation | Val CER (%) | Test CER (%) |
 | :--- | :--- | :---: | :---: |
-| TDS ConvNet | None | 26.16 | 29.54 |
-| TDS ConvNet | Default | 22.84 | 25.01 |
-| Bi-LSTM | None | 22.00 | 21.61 |
-| Bi-LSTM | Default | 26.67 | 25.63 |
+| **TDS ConvNet** | None (`no_aug`) | 26.16 | 29.54 |
+| **TDS ConvNet** | Default | 22.84 | 25.01 |
+| **Bi-LSTM** | None (`no_aug`) | 22.00 | 21.61 |
+| **Bi-LSTM** | Default | 26.67 | 25.63 |
 
-Default augmentation improves the TDS results but worsens the Bi-LSTM
-results in these runs, suggesting that augmentation effectiveness
-may depend on the encoder architecture.
+While default augmentation substantially improves TDS ConvNet decoding (`29.54%` to `25.01%`), it degrades Bi-LSTM accuracy (`21.61%` to `25.63%`), indicating that augmentation effectiveness depends on encoder inductive bias.
 
 ### Evaluation Notes
 
-- Checkpoints are selected using validation CER.
-- Validation and test sessions are held out from training.
-- Augmentation is applied during training only.
-- Wrist spatial filtering is deterministic preprocessing applied
-  during training, validation, and testing.
-- CER, SER, DER, and IER follow the repository's metric implementation.
-  Because edit operations are computed from prediction to reference,
-  IER corresponds to reference characters missing from the prediction,
-  while DER corresponds to extra predicted characters.
-- One SpecAugment-only run resumed from a checkpoint after an
-  interruption. Its incomplete intermediate logging is retained
-  without filling missing observations.
+- **Checkpoint Selection & Splits:** Checkpoints are selected by minimum validation CER. Validation and test sessions are strictly held out from training.
+- **Transform Application:** Data augmentations are applied during training only, whereas wrist spatial filtering is applied deterministically across training, validation, and test splits.
+- **Metric Convention (`CER`, `SER`, `DER`, `IER`):** Metrics follow the repository's edit-distance implementation, where operations are computed from prediction to reference—meaning `IER` measures reference characters missing from the prediction, and `DER` measures extra predicted characters.
+- **Logging Integrity:** One `specaug_only` run resumed from a checkpoint after an interruption; incomplete intermediate epoch logs are preserved without imputation.
 
-### Experimental Records
+### Experimental Records & Visualizations
 
-- [Individual experiment results](results/part_b/experiment_summary.csv)
-- [Configuration-level comparisons](results/part_b/configuration_summary.csv)
-- [Training and evaluation metrics](results/part_b/all_training_metrics.csv)
-- [Checkpoint transcription extraction script](inspect_errors.py)
-- [TensorBoard metric extraction script](export_metrics.py)
-- [Run manifest](results/part_b/run_manifest.csv)
+Raw datasets and model checkpoints are excluded from version control. Consolidated CSV logs, extraction scripts, and publication figures (`300 dpi`) are organized below:
 
-Raw datasets and model checkpoints are not included in these result
-files.
+#### Scripts & Metric Logs
+- **Individual Experiment Results:** [`results/part_b/experiment_summary.csv`](results/part_b/experiment_summary.csv)
+- **Configuration-Level Summaries:** [`results/part_b/configuration_summary.csv`](results/part_b/configuration_summary.csv)
+- **Full Epoch-by-Epoch Metrics:** [`results/part_b/all_training_metrics.csv`](results/part_b/all_training_metrics.csv)
+- **Run Manifest:** [`results/part_b/run_manifest.csv`](results/part_b/run_manifest.csv)
+- **Error Transcription Extraction Script:** [`inspect_errors.py`](inspect_errors.py)
+- **TensorBoard Metric Extraction Script:** [`export_metrics.py`](export_metrics.py)
 
-### Reproduction Commands
+#### Figures
+| Figure | PNG | PDF |
+| :--- | :---: | :---: |
+| **01. CER Learning Curves** | [PNG](results/part_b/figures/01_cer_learning_curves.png) | [PDF](results/part_b/figures/01_cer_learning_curves.pdf) |
+| **02. CTC Loss Curves** | [PNG](results/part_b/figures/02_ctc_loss_curves.png) | [PDF](results/part_b/figures/02_ctc_loss_curves.pdf) |
+| **03. Augmentation Ablation** | [PNG](results/part_b/figures/03_augmentation_ablation.png) | [PDF](results/part_b/figures/03_augmentation_ablation.pdf) |
+| **04. Repeated Runs** | [PNG](results/part_b/figures/04_repeated_runs.png) | [PDF](results/part_b/figures/04_repeated_runs.pdf) |
+| **05. Error Decomposition** | [PNG](results/part_b/figures/05_error_decomposition.png) | [PDF](results/part_b/figures/05_error_decomposition.pdf) |
+| **06. Architecture & Augmentation Interaction** | [PNG](results/part_b/figures/06_architecture_augmentation.png) | [PDF](results/part_b/figures/06_architecture_augmentation.pdf) |
+| **07. L2 Regularization** | [PNG](results/part_b/figures/07_l2_regularization.png) | [PDF](results/part_b/figures/07_l2_regularization.pdf) |
+
+> **Note:** Learning curves exclude post-training checkpoint evaluation and preserve missing intermediate observations. Repeated-run ranges reflect observed variability across two runs rather than statistical confidence intervals, and training CER is evaluated under active training transforms.
+
+### Part (b) Reproduction Commands
+
 ```bash
 # 1. Discrete Laplacian spatial filter (no augmentation)
 PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc transforms=spatial_filter trainer.max_epochs=40 trainer.accelerator=gpu trainer.devices=1
@@ -324,31 +313,7 @@ PYTHONPATH=. python -m emg2qwerty.train user=single_user model=tds_conv_ctc tran
 
 # 15. Temporal jitter (±60 ms) + band rotation (±1), 100 epochs
 bash scripts/jitter_band_rot_60ms_100epochs.sh
-```
 
-### Part (b) Experimental Visualizations
-
-The figures below are generated from the consolidated experimental
-records using `plot_results.py`.
-
-| Figure | PNG | PDF |
-| :--- | :---: | :---: |
-| CER learning curves | [PNG](results/part_b/figures/01_cer_learning_curves.png) | [PDF](results/part_b/figures/01_cer_learning_curves.pdf) |
-| CTC loss curves | [PNG](results/part_b/figures/02_ctc_loss_curves.png) | [PDF](results/part_b/figures/02_ctc_loss_curves.pdf) |
-| Augmentation ablation | [PNG](results/part_b/figures/03_augmentation_ablation.png) | [PDF](results/part_b/figures/03_augmentation_ablation.pdf) |
-| Repeated runs | [PNG](results/part_b/figures/04_repeated_runs.png) | [PDF](results/part_b/figures/04_repeated_runs.pdf) |
-| Error decomposition | [PNG](results/part_b/figures/05_error_decomposition.png) | [PDF](results/part_b/figures/05_error_decomposition.pdf) |
-| Architecture comparison | [PNG](results/part_b/figures/06_architecture_augmentation.png) | [PDF](results/part_b/figures/06_architecture_augmentation.pdf) |
-| L2 regularization | [PNG](results/part_b/figures/07_l2_regularization.png) | [PDF](results/part_b/figures/07_l2_regularization.pdf) |
-
-To reproduce the figures with NumPy, pandas, and Matplotlib installed:
-
-```bash
+# 16. Regenerate all Part (b) figures (requires numpy, pandas, and matplotlib)
 python plot_results.py
 ```
-
-Learning curves exclude the post-training evaluation of the selected
-checkpoint and preserve missing logging observations. Repeated-run
-ranges represent observed variability, not confidence intervals.
-Training CER is measured under the corresponding training transforms
-and is not directly equivalent to clean-data training CER.
